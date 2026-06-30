@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  await Hive.initFlutter();
+  
+  await Hive.openBox('mahasiswaBox');
+  
   runApp(const MyApp());
 }
 
@@ -12,164 +18,131 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Pertemuan 9 - Shared Preferences',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-      ),
-      home: const SplashScreen(),
+      title: 'CRUD Hive Mahasiswa',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: const MahasiswaPage(),
     );
   }
 }
 
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+class MahasiswaPage extends StatefulWidget {
+  const MahasiswaPage({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  State<MahasiswaPage> createState() => _MahasiswaPageState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
-  @override
-  void initState() {
-    super.initState();
-    _checkLoginStatus();
-  }
+class _MahasiswaPageState extends State<MahasiswaPage> {
+  final _mahasiswaBox = Hive.box('mahasiswaBox');
 
-  void _checkLoginStatus() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    bool isLogin = prefs.getBool('isLogin') ?? false;
+  List<Map<String, dynamic>> _mahasiswaList = [];
 
-    await Future.delayed(const Duration(seconds: 2));
-
-    if (isLogin) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const DashboardPage()),
-      );
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: CircularProgressIndicator(), // Indikator loading
-      ),
-    );
-  }
-}
-
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
-
-  @override
-  State<LoginPage> createState() => _LoginPageState();
-}
-
-class _LoginPageState extends State<LoginPage> {
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-
-  void _login() async {
-    String username = _usernameController.text;
-    String password = _passwordController.text;
-
-    if (username.isNotEmpty && password.isNotEmpty) {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      
-      await prefs.setBool('isLogin', true);
-      await prefs.setString('username', username);
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const DashboardPage()),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Username dan Password tidak boleh kosong!')),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Login Page')),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextField(
-              controller: _usernameController,
-              decoration: const InputDecoration(
-                labelText: 'Username',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.person),
-              ),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _passwordController,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Password',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.lock),
-              ),
-            ),
-            const SizedBox(height: 30),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                onPressed: _login,
-                child: const Text('LOGIN', style: TextStyle(fontSize: 18)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
-
-  @override
-  State<DashboardPage> createState() => _DashboardPageState();
-}
-
-class _DashboardPageState extends State<DashboardPage> {
-  String _username = "";
+  final TextEditingController _nimController = TextEditingController();
+  final TextEditingController _namaController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _loadUsername();
+    _refreshData();
   }
 
-  void _loadUsername() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+  
+  void _refreshData() {
+    final data = _mahasiswaBox.keys.map((key) {
+      final item = _mahasiswaBox.get(key);
+      return {"key": key, "nim": item["nim"], "nama": item["nama"]};
+    }).toList();
+
     setState(() {
-      _username = prefs.getString('username') ?? "Guest";
+      _mahasiswaList = data.reversed.toList();
     });
   }
 
-  void _logout() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    
-    await prefs.clear(); 
+  Future<void> _createData(Map<String, dynamic> newItem) async {
+    await _mahasiswaBox.add(newItem);
+    _refreshData();
+  }
 
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const LoginPage()),
+  Future<void> _updateData(int itemKey, Map<String, dynamic> updatedItem) async {
+    await _mahasiswaBox.put(itemKey, updatedItem);
+    _refreshData();
+  }
+
+  Future<void> _deleteData(int itemKey) async {
+    await _mahasiswaBox.delete(itemKey);
+    _refreshData();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Data Mahasiswa berhasil dihapus!')),
+    );
+  }
+
+ 
+  void _showForm(BuildContext context, int? itemKey) {
+    if (itemKey != null) {
+      final existingItem = _mahasiswaList.firstWhere((element) => element['key'] == itemKey);
+      _nimController.text = existingItem['nim'];
+      _namaController.text = existingItem['nama'];
+    } else {
+      _nimController.text = '';
+      _namaController.text = '';
+    }
+
+    showModalBottomSheet(
+      context: context,
+      elevation: 5,
+      isScrollControlled: true,
+      builder: (_) => Container(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+          top: 15, left: 15, right: 15,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            TextField(
+              controller: _nimController,
+              decoration: const InputDecoration(labelText: 'NIM', border: OutlineInputBorder()),
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _namaController,
+              decoration: const InputDecoration(labelText: 'Nama Mahasiswa', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: () async {
+                if (_nimController.text.isEmpty || _namaController.text.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('NIM dan Nama tidak boleh kosong!')),
+                  );
+                  return;
+                }
+
+                if (itemKey == null) {
+                  _createData({
+                    "nim": _nimController.text,
+                    "nama": _namaController.text
+                  });
+                } else {
+                  _updateData(itemKey, {
+                    "nim": _nimController.text,
+                    "nama": _namaController.text
+                  });
+                }
+
+                _nimController.clear();
+                _namaController.clear();
+                Navigator.of(context).pop();
+              },
+              child: Text(itemKey == null ? 'Tambah Data' : 'Update Data'),
+            ),
+            const SizedBox(height: 15),
+          ],
+        ),
+      ),
     );
   }
 
@@ -177,31 +150,43 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dashboard'),
-        backgroundColor: Colors.green,
+        title: const Text('Data Mahasiswa (Hive)'),
+        backgroundColor: Colors.blueAccent,
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'Selamat Datang!',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+      body: _mahasiswaList.isEmpty
+          ? const Center(
+              child: Text('Belum ada data mahasiswa.', style: TextStyle(fontSize: 18)))
+          : ListView.builder(
+              itemCount: _mahasiswaList.length,
+              itemBuilder: (_, index) {
+                final currentItem = _mahasiswaList[index];
+                return Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  elevation: 3,
+                  child: ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.person)),
+                    title: Text(currentItem['nama'], style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text('NIM: ${currentItem['nim']}'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.edit, color: Colors.orange),
+                          onPressed: () => _showForm(context, currentItem['key']),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete, color: Colors.red),
+                          onPressed: () => _deleteData(currentItem['key']),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
-            const SizedBox(height: 10),
-            Text(
-              _username,
-              style: const TextStyle(fontSize: 24, color: Colors.blue),
-            ),
-            const SizedBox(height: 40),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.logout),
-              label: const Text('LOGOUT'),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-              onPressed: _logout,
-            )
-          ],
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showForm(context, null),
+        child: const Icon(Icons.add),
       ),
     );
   }
