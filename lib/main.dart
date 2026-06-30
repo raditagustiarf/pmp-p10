@@ -1,155 +1,102 @@
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const CounterMod());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class CounterMod extends StatelessWidget {
+  const CounterMod({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Tugas 4 Navigasi',
+      title: 'Flutter & setState()',
       theme: ThemeData(
         primarySwatch: Colors.blue,
       ),
-      // 1. Menggunakan Named Routes
-      initialRoute: '/',
-      routes: {
-        '/': (context) => const LoginPage(),
-        '/dashboard': (context) => const DashboardPage(),
-      },
+      home: const CounterPage(),
     );
   }
 }
 
-// 2. Halaman Login menggunakan StatefulWidget
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+// 2. Sesuai Hirarki Halaman 10: CounterPage (StatefulWidget)
+class CounterPage extends StatefulWidget {
+  const CounterPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  State<CounterPage> createState() => _CounterPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  // Controller untuk mengambil teks dari TextField
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
+class _CounterPageState extends State<CounterPage> {
+  int _counter = 0;
+
+  void _incrementCounter() {
+    setState(() {
+      _counter++;
+    });
+  }
+
+  void _decrementCounter() {
+    setState(() {
+      _counter--; 
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Login Page'),
+        title: const Text('Flutter & setState()'),
         backgroundColor: Colors.blueAccent,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextField(
-              controller: _usernameController,
-              decoration: const InputDecoration(
-                labelText: 'Username',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.person),
-              ),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: _passwordController,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Password',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.lock),
-              ),
-            ),
-            const SizedBox(height: 30),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blueAccent,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () {
-                  // 3. Mengirim data ke Dashboard lewat Named Route (arguments)
-                  Navigator.pushNamed(
-                    context,
-                    '/dashboard',
-                    arguments: {
-                      'username': _usernameController.text,
-                      'password': _passwordController.text,
-                    },
-                  );
-                },
-                child: const Text(
-                  'LOGIN',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// Halaman Dashboard (StatelessWidget)
-class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    // 4. Menerima data yang dikirim dari halaman Login
-    final Map<String, String> args =
-        ModalRoute.of(context)!.settings.arguments as Map<String, String>;
-    
-    final username = args['username'];
-    final password = args['password'];
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard'),
-        backgroundColor: Colors.green,
       ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text(
-              'Selamat Datang!',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              'Counter',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 20),
-            // Menampilkan data username dan password
+            const SizedBox(height: 10),
             Text(
-              'Username Anda : $username',
-              style: const TextStyle(fontSize: 18),
+              '$_counter',
+              style: const TextStyle(fontSize: 64, fontWeight: FontWeight.bold),
             ),
-            Text(
-              'Password Anda : $password',
-              style: const TextStyle(fontSize: 18),
+            const SizedBox(height: 30),
+            
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.redAccent, // Warna merah untuk minus
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  ),
+                  onPressed: _decrementCounter,
+                  child: const Text(
+                    '- Minus',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                
+                const SizedBox(width: 20),
+                
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  ),
+                  onPressed: _incrementCounter,
+                  child: const Text(
+                    '+ Add',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 40),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.logout),
-              label: const Text('LOGOUT / KEMBALI'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.redAccent,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                // 5. Menggunakan Navigator.pop untuk membuang halaman dari stack (Kembali)
-                Navigator.pop(context);
-              },
-            )
           ],
         ),
       ),
